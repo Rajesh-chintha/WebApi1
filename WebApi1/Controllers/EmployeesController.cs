@@ -17,7 +17,7 @@ namespace WebApi1.Controllers
 
 
         [HttpPost] 
-        public IActionResult AddEmployee(EmployeeDto emp)
+        public IActionResult AddEmployee(EmployeeBO emp)
         {
             try
             {
@@ -27,7 +27,7 @@ namespace WebApi1.Controllers
 
                     string sql = "INSERT INTO EMPLOYEES " +
                         "(name, age, designation) VALUES" +
-                        "(@name, @age, @designation)";  
+                        "(@name, @age, @designation)";
 
                     using (var command = new SqlCommand(sql, connection))
                     {
@@ -36,12 +36,6 @@ namespace WebApi1.Controllers
                         command.Parameters.AddWithValue("@designation", emp.Designation);
                         command.ExecuteNonQuery();
                     }
-
-                    //using (var command = connection.CreateCommand())
-                    //{
-                    //    command.CommandText = sql;
-                    //    command.ExecuteNonQuery();
-                    //}
                 }
 
             }
@@ -52,5 +46,41 @@ namespace WebApi1.Controllers
             }
             return Ok();
         }
+
+
+        [HttpGet]
+        public IActionResult GetAllEmployees()
+        {
+            try
+            {
+                var employees = new List<EmployeeBO>();
+                using (var connection = new SqlConnection(connectionString))
+                {
+                    connection.Open();
+                    string sql = "SELECT employee_id, name, age, designation FROM EMPLOYEES";
+                    using (var command = new SqlCommand(sql, connection))
+                    using (var reader = command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            employees.Add(new EmployeeBO
+                            {
+                                Id = reader.GetInt32(0),
+                                Name = reader.GetString(1),
+                                Age = reader.GetInt32(2),
+                                Designation = reader.GetString(3)
+                            });
+                        }
+                    }
+                }
+                return Ok(employees);
+            }
+            catch (Exception ex)
+            {
+                ModelState.AddModelError("Employee", ex.Message);
+                return BadRequest(ModelState);
+            }
+        }
+
     }
 }
